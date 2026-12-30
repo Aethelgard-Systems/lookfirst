@@ -40,9 +40,18 @@ The demo starts a fake bank MCP server, puts lookfirst in front of it and plays 
 a transfer stops for your `y/N`, the result is read back and verified, then one log line is edited and `verify-log`
 catches it. See [demo/VIDEO.md](demo/VIDEO.md) for the screen-recording script.
 
+### Windows
+
+Install with `py -m pip install git+https://github.com/Aethelgard-Systems/lookfirst`.
+The offline demo was tested on Windows 11 with CPython 3.12.13 and the GBK (CP936) locale,
+both in a terminal and with redirected output. It works without `PYTHONUTF8=1`.
+If the output encoding lacks a character, the demo shows an escape such as `\u25b6`.
+To see the original characters in redirected output, set `PYTHONUTF8=1` and read the output
+as UTF-8. Always open the audit JSONL as UTF-8.
+
 ## Use it with a real client (5 minutes)
 
-1. Install once: `pipx install git+https://github.com/Aethelgard-Systems/lookfirst` (or `pip install …`). Gives you the `lookfirst` command. Windows: pure Python, `py -m pip install git+https://github.com/Aethelgard-Systems/lookfirst` should work, but we have **not tested it on Windows yet** – [help wanted](https://github.com/Aethelgard-Systems/lookfirst/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+1. Install once: `pipx install git+https://github.com/Aethelgard-Systems/lookfirst` (or `pip install …`). Gives you the `lookfirst` command. See [Windows](#windows) for installation and output encoding.
 2. Copy [examples/lookfirst.yaml](examples/lookfirst.yaml) next to where the log should live; set upstreams, rules, confirmation channels.
 3. `lookfirst keygen --config lookfirst.yaml` – creates the Ed25519 signing key (0600) once.
 4. Connect a client – ready-made snippets for **Claude Desktop**, **Claude Code** and **Antigravity** in [docs/clients.md](docs/clients.md)

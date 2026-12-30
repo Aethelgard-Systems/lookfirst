@@ -37,7 +37,7 @@ def gate_of(res):
 
 
 def events(h):
-    return [json.loads(line)["event"] for line in h.conf.audit_log.read_text().splitlines()]
+    return [json.loads(line)["event"] for line in h.conf.audit_log.read_text(encoding="utf-8").splitlines()]
 
 
 class KiFehlfreigabeTest(unittest.TestCase):
@@ -103,7 +103,7 @@ class KiFehlfreigabeTest(unittest.TestCase):
         run(go())
         self.assertEqual(asked, [])
         self.assertEqual(h.state["calls"], [])
-        decisions = [json.loads(line) for line in h.conf.audit_log.read_text().splitlines() if json.loads(line)["event"] == "decision"]
+        decisions = [json.loads(line) for line in h.conf.audit_log.read_text(encoding="utf-8").splitlines() if json.loads(line)["event"] == "decision"]
         self.assertEqual([(d["decision"], d["by"]) for d in decisions], [("deny", "timeout")])
 
     def test_elicitation_aus_mensch_lehnt_ueber_webseite_ab(self):

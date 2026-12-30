@@ -116,7 +116,7 @@ class MehrClientHttp(unittest.TestCase):
                     rc = await c.call_tool("konto_suchen", {"iban": tok})
                     self.assertEqual(gate_of(rc)["status"], "denied")
         run(go())
-        self.assertNotIn(RAW, self.h.conf.audit_log.read_text().replace(" ", ""))
+        self.assertNotIn(RAW, self.h.conf.audit_log.read_text(encoding="utf-8").replace(" ", ""))
         self.assertTrue(self.h.verify()[0])
 
     def test_unknown_session_id_rejected(self):

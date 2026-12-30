@@ -99,7 +99,7 @@ class ExecutionTest(unittest.TestCase):
                     self.assertTrue(gate_of(await cs.call_tool("ueberweisung", {}))["blocked"])
                     self.assertEqual(upstream.call_count, 1)
         anyio.run(go)
-        self.assertNotIn("synthetic private detail", self.h.conf.audit_log.read_text())
+        self.assertNotIn("synthetic private detail", self.h.conf.audit_log.read_text(encoding="utf-8"))
 
     def test_human_unlock_does_not_execute_and_next_call_needs_new_approval(self):
         async def go():

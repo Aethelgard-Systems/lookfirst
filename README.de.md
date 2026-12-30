@@ -34,9 +34,16 @@ Die Demo startet eine Fake-Bank als MCP-Server, stellt lookfirst davor und spiel
 eine Überweisung stoppt für dein `y/N`, das Ergebnis wird rückgelesen, dann wird eine Protokollzeile verändert und
 `verify-log` erkennt es. Drehbuch fürs Bildschirmvideo: [demo/VIDEO.md](demo/VIDEO.md).
 
-## Mit echtem Client
+### Windows
 
-Windows: reines Python, `py -m pip install git+https://github.com/Aethelgard-Systems/lookfirst` sollte funktionieren, ist von uns aber **noch nicht auf Windows getestet**.
+Installation mit `py -m pip install git+https://github.com/Aethelgard-Systems/lookfirst`.
+Die Offline-Demo wurde unter Windows 11 mit CPython 3.12.13 und GBK (CP936) im Terminal
+und mit umgeleiteter Ausgabe getestet. Sie läuft ohne `PYTHONUTF8=1`. Kann die
+Ausgabekodierung ein Zeichen nicht darstellen, zeigt die Demo eine Escape-Sequenz wie
+`\u25b6`. Für die Originalzeichen bei umgeleiteter Ausgabe `PYTHONUTF8=1` setzen und
+die Ausgabe als UTF-8 lesen. Die JSONL-Protokolldatei immer als UTF-8 öffnen.
+
+## Mit echtem Client
 
 1. `lookfirst.yaml` schreiben (Vorlage: [lookfirst/demo_files/lookfirst.yaml](lookfirst/demo_files/lookfirst.yaml)): Upstreams, Regeln, Bestätigungskanäle, Pfade.
 2. `lookfirst keygen --config lookfirst.yaml` – einmalig den Ed25519-Schlüssel (0600) erzeugen.

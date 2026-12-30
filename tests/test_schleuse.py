@@ -117,7 +117,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state["calls"][1], ("ueberweisung", {"iban": IBAN, "betrag": 5}))   # Upstream bekam das Original
         self.assertNotIn(IBAN, seen["text"])                                                          # Antwort wieder maskiert
         self.assertEqual([c[0] for c in self.state["calls"]], ["buchungen", "ueberweisung"])         # konto_suchen nie ausgeführt
-        log = self.h.conf.audit_log.read_text()
+        log = self.h.conf.audit_log.read_text(encoding="utf-8")
         self.assertNotIn(IBAN, log); self.assertNotIn(NAME, log)                                      # Protokoll ohne Klartext
         self.assertIn('"event":"schleuse"', log.replace(" ", ""))
         self.assertTrue(self.h.verify()[0])
@@ -146,7 +146,7 @@ class Gate(unittest.TestCase):
                 with self.assertRaises(Exception):
                     self.h.gate.schleuse_for(other).resolve(tok)
         run(go())
-        log = self.h.conf.audit_log.read_text()
+        log = self.h.conf.audit_log.read_text(encoding="utf-8")
         for raw in (IBAN, IBAN2, "DE89370400440532013000", "GB82WEST12345698765432"):
             self.assertNotIn(raw, log)                                                           # auch Rücklese-Detail maskiert
         self.assertTrue(self.h.verify()[0])

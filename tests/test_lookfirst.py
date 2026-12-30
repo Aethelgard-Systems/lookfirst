@@ -74,7 +74,7 @@ class GateTest(unittest.TestCase):
                 self.assertEqual(gate_of(via)["status"], "allowed")
                 self.assertEqual([x.name for x in (await cs.list_tools()).tools], ["kontostand", "ueberweisung", "notiz", "loeschen"])
         run(go())
-        events = [json.loads(l)["event"] for l in self.h.conf.audit_log.read_text().splitlines()]
+        events = [json.loads(l)["event"] for l in self.h.conf.audit_log.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(events, ["allow", "execution_started", "result", "execution_resolved"])
 
     def test_approve_executes_and_reads_back_ok(self):
@@ -86,7 +86,7 @@ class GateTest(unittest.TestCase):
                 self.assertFalse(r.is_error)
         run(go())
         self.assertEqual(self.h.state["calls"], [("ueberweisung", {"an": "Demo", "betrag": 25})]); self.assertEqual(self.h.state["saldo"], 75.0)
-        entries = [json.loads(l) for l in self.h.conf.audit_log.read_text().splitlines()]
+        entries = [json.loads(l) for l in self.h.conf.audit_log.read_text(encoding="utf-8").splitlines()]
         self.assertEqual([e["event"] for e in entries], ["preview", "decision", "execution_started", "result", "readback", "execution_resolved"])
         self.assertEqual(entries[0]["summary"], "Transfer 25 EUR to Demo"); self.assertEqual(entries[1]["decision"], "approve"); self.assertEqual(next(e for e in entries if e["event"] == "readback")["readback"], "ok")
         self.assertTrue(self.h.verify()[0])
@@ -98,7 +98,7 @@ class GateTest(unittest.TestCase):
                 self.assertTrue(r.is_error); self.assertEqual(gate_of(r)["status"], "denied")
         run(go())
         self.assertEqual(self.h.state["calls"], []); self.assertEqual(self.h.state["saldo"], 100.0)
-        entries = [json.loads(l) for l in self.h.conf.audit_log.read_text().splitlines()]
+        entries = [json.loads(l) for l in self.h.conf.audit_log.read_text(encoding="utf-8").splitlines()]
         self.assertEqual([(e["event"], e["decision"]) for e in entries], [("preview", "confirm"), ("decision", "deny")])
 
     def test_timeout_is_a_denial(self):
@@ -108,7 +108,7 @@ class GateTest(unittest.TestCase):
                 self.assertTrue(r.is_error); self.assertIn("timeout", gate_of(r)["reason"])
         run(go())
         self.assertEqual(self.h.state["calls"], [])
-        self.assertEqual(json.loads(self.h.conf.audit_log.read_text().splitlines()[1])["by"], "timeout")
+        self.assertEqual(json.loads(self.h.conf.audit_log.read_text(encoding="utf-8").splitlines()[1])["by"], "timeout")
 
     def test_deny_rule_and_unknown_tool_default_confirm(self):
         async def go():
@@ -129,7 +129,7 @@ class GateTest(unittest.TestCase):
                 g = gate_of(r)
                 self.assertEqual((g["status"], g["readback"]), ("executed", "fehlgeschlagen")); self.assertIn("saldo", g["readback_detail"])
         run(go())
-        self.assertEqual(json.loads(self.h.conf.audit_log.read_text().splitlines()[-1])["readback"], "fehlgeschlagen")
+        self.assertEqual(json.loads(self.h.conf.audit_log.read_text(encoding="utf-8").splitlines()[-1])["readback"], "fehlgeschlagen")
 
     def test_no_elicitation_and_no_channel_denies(self):
         async def go():
@@ -208,8 +208,8 @@ class GateTest(unittest.TestCase):
                 self.assertEqual(gate_of(r)["status"], "executed")
         run(go())
         self.assertEqual(h.state["calls"], [("ueberweisung", {"an": secret, "betrag": 1})])  # upstream got the real value
-        self.assertNotIn(secret, h.conf.audit_log.read_text()); self.assertNotIn(secret, "".join(seen)); self.assertIn("[redacted]", seen[0])
-        self.assertIn("Transfer 1 EUR to [redacted]", h.conf.audit_log.read_text())
+        self.assertNotIn(secret, h.conf.audit_log.read_text(encoding="utf-8")); self.assertNotIn(secret, "".join(seen)); self.assertIn("[redacted]", seen[0])
+        self.assertIn("Transfer 1 EUR to [redacted]", h.conf.audit_log.read_text(encoding="utf-8"))
 
     def test_audit_nacht04_webhook_endpoint_rejects_bad_json_and_oversize(self):
         from starlette.testclient import TestClient
@@ -284,7 +284,7 @@ class GateTest(unittest.TestCase):
                 r = await cs.call_tool("ueberweisung", {"an": "Demo", "betrag": 1})
                 self.assertTrue(gate_of(r)["approved_by"].startswith("elicitation:"), gate_of(r))
         run(go())
-        entries = [json.loads(l) for l in self.h.conf.audit_log.read_text().splitlines()]
+        entries = [json.loads(l) for l in self.h.conf.audit_log.read_text(encoding="utf-8").splitlines()]
         self.assertTrue(entries[1]["by"].startswith("elicitation:") and len(entries[1]["by"]) > len("elicitation:"), entries[1]["by"])
 
 
@@ -320,7 +320,7 @@ class FreigabeBindungTest(unittest.TestCase):
         run(go())
         self.assertEqual(len(asked), 1); self.assertIn('{"text": "kurz"}', asked[0])  # langer Aufruf wurde nie per Elicitation gefragt
         self.assertEqual(h.state["calls"], [("notiz", {"text": "kurz"})])
-        self.assertEqual(json.loads(h.conf.audit_log.read_text().splitlines()[1])["by"], "policy")
+        self.assertEqual(json.loads(h.conf.audit_log.read_text(encoding="utf-8").splitlines()[1])["by"], "policy")
 
     def test_lange_argumente_gehen_an_webhook_statt_elicitation(self):
         posted, asked = [], []
@@ -428,7 +428,7 @@ class FreigabeBindungTest(unittest.TestCase):
         self.assertEqual(codes, [200, 403, 403, 403, 404])  # alte Aufruf-ID ist geschlossen
         self.assertNotEqual(posted[0]["args_sha256"], posted[1]["args_sha256"])
         self.assertEqual(h.state["calls"], [("ueberweisung", {"an": "Demo", "betrag": 5})])  # 50 EUR nie ausgeführt
-        decisions = [json.loads(l) for l in h.conf.audit_log.read_text().splitlines() if json.loads(l)["event"] == "decision"]
+        decisions = [json.loads(l) for l in h.conf.audit_log.read_text(encoding="utf-8").splitlines() if json.loads(l)["event"] == "decision"]
         self.assertEqual([(d["decision"], d["by"]) for d in decisions], [("approve", "webhook"), ("deny", "timeout")])
 
     def test_redaction_hook_kann_bindung_nicht_aendern(self):
@@ -509,7 +509,7 @@ class FreigabeBindungTest(unittest.TestCase):
         self.assertEqual((seen["page_sha"], seen["open_sha"], seen["registry_preview_sha"]), (real, real, real))
         self.assertEqual(seen["code"], 303)
         self.assertEqual(gate_of(seen["result"])["status"], "executed")
-        previews = [json.loads(l) for l in h.conf.audit_log.read_text().splitlines() if json.loads(l)["event"] == "preview"]
+        previews = [json.loads(l) for l in h.conf.audit_log.read_text(encoding="utf-8").splitlines() if json.loads(l)["event"] == "preview"]
         self.assertEqual([x["args_sha256"] for x in previews], [real])
 
 

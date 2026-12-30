@@ -22,8 +22,20 @@ from .upstream import Upstreams
 DEMO_DIR = Path(__file__).resolve().parent / "demo_files"
 
 
+def _display(*parts, flush=False):
+    """Escape unsupported characters only on the demo's output stream."""
+    text = " ".join(map(str, parts))
+    try:
+        print(text, flush=flush)
+    except UnicodeEncodeError:
+        # Several Windows code pages report only "charmap" in the exception.
+        encoding = getattr(sys.stdout, "encoding", None) or "ascii"
+        escaped = text.encode(encoding, "backslashreplace").decode(encoding)
+        print(escaped, flush=flush)
+
+
 def say(msg):
-    print(f"\n▶ {msg}", flush=True)
+    _display(f"\n▶ {msg}", flush=True)
 
 
 def find_decision_index(lines: list[str]) -> int:
@@ -54,14 +66,14 @@ async def _run(workdir: Path, answer: str | None = None):
     confirmer = Confirmer(PendingRegistry(), conf.timeout_seconds, True, False, None)
 
     async def ask_terminal(ctx, params):
-        print("\n┌─ lookfirst asks ─────────────────────────────")
-        print("│ " + params.message.replace("\n", "\n│ "))
-        print("└───────────────────────────────────────────────")
+        _display("\n┌─ lookfirst asks ─────────────────────────────")
+        _display("│ " + params.message.replace("\n", "\n│ "))
+        _display("└───────────────────────────────────────────────")
         if answer is None:
             ans = await anyio.to_thread.run_sync(lambda: input("Approve? [y/N] ").strip().lower())
         else:
             ans = answer
-            print(f"Approve? [y/N] {ans}   (scripted)")
+            _display(f"Approve? [y/N] {ans}   (scripted)")
         return t.ElicitResult(action="accept", content={"approve": ans == "y"})
 
     async with Upstreams(conf) as ups:
@@ -75,26 +87,26 @@ async def _run(workdir: Path, answer: str | None = None):
                     say("Tools behind the gate: " + ", ".join(x.name for x in (await cs.list_tools()).tools))
                     say("1) Read-only call `kontostand` → passes through without questions")
                     r = await cs.call_tool("kontostand", {})
-                    print("   ", r.content[0].text, "| gate:", r.structured_content["lookfirst"]["status"])
+                    _display("   ", r.content[0].text, "| gate:", r.structured_content["lookfirst"]["status"])
                     say("2) Writing call `ueberweisung` → preview, your decision, execution, read-back")
                     r = await cs.call_tool("ueberweisung", {"an": "Demo GmbH", "betrag": 120.5, "zweck": "Rechnung 42"})
                     g = r.structured_content["lookfirst"]
-                    print("   ", r.content[0].text, "| gate:", json.dumps(g, ensure_ascii=False))
+                    _display("   ", r.content[0].text, "| gate:", json.dumps(g, ensure_ascii=False))
                     say("3) Balance after: " + (await cs.call_tool("kontostand", {})).content[0].text)
                     if gate._make_schleuse is not None:
                         say("3b) Schleuse: the bank lists transactions – what the AI client actually receives:")
                         r = await cs.call_tool("umsaetze", {})
-                        print("   ", r.content[0].text)
+                        _display("   ", r.content[0].text)
                         tok = r.structured_content["umsaetze"][0]["iban"]
-                        print(f"    The model only sees {tok}. Using it in a call works locally (resolved inside the gate),")
-                        print("    an invented placeholder is refused:", (await cs.call_tool("umsaetze", {"x": "[[IBAN_000000]]"})).content[0].text)
+                        _display(f"    The model only sees {tok}. Using it in a call works locally (resolved inside the gate),")
+                        _display("    an invented placeholder is refused:", (await cs.call_tool("umsaetze", {"x": "[[IBAN_000000]]"})).content[0].text)
                 tg.cancel_scope.cancel()
     pub = audit.load_public(Path(str(conf.audit_key) + ".pub"))
     ok, problems, n = audit.verify(conf.audit_log, pub)
     say(f"4) verify-log: {'OK' if ok else 'TAMPERED'} – {n} signed, chained entries in {conf.audit_log.name}")
     for line in conf.audit_log.read_text(encoding="utf-8").splitlines():
         e = json.loads(line)
-        print(f"    #{e['seq']} {e['event']:<9} {e['tool']:<13} {e['decision']:<8} {e['by']:<12} {e['readback']:<6} {e['note'][:40]}")
+        _display(f"    #{e['seq']} {e['event']:<9} {e['tool']:<13} {e['decision']:<8} {e['by']:<12} {e['readback']:<6} {e['note'][:40]}")
     lines = conf.audit_log.read_text(encoding="utf-8").splitlines()
     target_idx = find_decision_index(lines)
     target_seq = target_idx + 1
@@ -105,7 +117,7 @@ async def _run(workdir: Path, answer: str | None = None):
     lines[target_idx] = json.dumps(e, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     conf.audit_log.write_text("\n".join(lines) + "\n", encoding="utf-8")
     ok, problems, n = audit.verify(conf.audit_log, pub)
-    print(f"    verify-log: {'OK' if ok else 'TAMPERED'} – " + "; ".join(f"line {p.line}: {p.reason}" for p in problems))
+    _display(f"    verify-log: {'OK' if ok else 'TAMPERED'} – " + "; ".join(f"line {p.line}: {p.reason}" for p in problems))
     say(f"Done. Working files are in {workdir} – try: lookfirst verify-log --config {workdir / 'lookfirst.yaml'}")
 
 
