@@ -1,15 +1,41 @@
 """Tests for the scripted offline demo and decision manipulation."""
 from __future__ import annotations
 
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from lookfirst import demo
 
 
 class TestDemo(unittest.TestCase):
+    def test_demo_escapes_only_characters_missing_from_the_stream_encoding(self):
+        for encoding, expected in (("cp1251", r"\xdcberwiesen –"), ("cp1252", "Überwiesen –")):
+            with self.subTest(encoding=encoding):
+                raw = io.BytesIO()
+                with io.TextIOWrapper(raw, encoding=encoding) as stream, redirect_stdout(stream):
+                    demo.say("Überwiesen –")
+                    self.assertIn(expected, raw.getvalue().decode(encoding))
+
+    def test_redirected_gbk_output_keeps_utf8_audit_log(self):
+        raw = io.BytesIO()
+        with tempfile.TemporaryDirectory() as tmp, io.TextIOWrapper(raw, encoding="gbk") as stream:
+            with redirect_stdout(stream):
+                self.assertEqual(demo.run_demo(answer="y", keep=tmp), 0)
+            stream.flush()
+            output = raw.getvalue().decode("gbk")
+            self.assertIn(r"\xdcberwiesen", output)
+            self.assertIn("verify-log: OK", output)
+            self.assertIn("verify-log: TAMPERED", output)
+            self.assertEqual(stream.errors, "strict")
+
+            log = (Path(tmp) / "lookfirst-audit.jsonl").read_text(encoding="utf-8")
+            entries = [json.loads(line) for line in log.splitlines()]
+            self.assertTrue(any("–" in e.get("summary", "") for e in entries))
+
     def test_demo_yes_and_no_manipulates_exact_decision_entry(self):
         for ans in ("y", "n"):
             with self.subTest(answer=ans):
