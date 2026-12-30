@@ -6,6 +6,10 @@
 mail, close a ticket) goes through: **preview → a human confirms → execution → read-back → tamper-evident audit log.**
 Reading actions pass through untouched.
 
+![A synthetic transfer pauses for approval. After the balance is read back, editing the approval makes verification fail.](demo/lookfirst-demo.gif)
+
+*20-second offline CLI replay at [`9e918c8`](https://github.com/Aethelgard-Systems/lookfirst/commit/9e918c83aa088b9f2881cf8b2867f21d042d3a21). Synthetic data, scripted approval (`--yes`), timing adjusted for readability. The gate reads back the new balance and `verify-log` detects the edited decision.*
+
 lookfirst is an [MCP](https://modelcontextprotocol.io) proxy: put it between any MCP client (Claude, ChatGPT, Cursor, your own
 agent) and any MCP servers. Nothing changes on either side.
 
